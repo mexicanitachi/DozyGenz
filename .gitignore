@@ -1,0 +1,79 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+gradle-8.5/
+
+*.kiro/
+
+# IDE
+.vscode/
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+*tebextemplate/
+.tebextemplate/
+
+# Eclipse
+.classpath
+.project
+.settings/
+DozyBeta/
+# IntelliJ IDEA
+*.iml
+.idea/
+
+# Build artifacts
+*.jar
+*.war
+*.ear
+*.class
+*.rar
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*~
+
+DATA_PLAYERS/
+
+# Paper/Spigot server files (if testing locally)
+plugins/
+logs/
+world/
+world_nether/
+world_the_end/
+cache/
+crash-reports/
+server.properties
+bukkit.yml
+spigot.yml
+paper.yml
+eula.txt
+banned-ips.json
+banned-players.json
+ops.json
+usercache.json
+whitelist.json
+version_history.json
+
+# Keep important config files for reference
+!paper-global-fixed.yml
+!paper-world-hopper-config.yml
+.cursorrules
+.cursor/rules/rules.mdc
+
+database.db
+vulcanconfig.yml

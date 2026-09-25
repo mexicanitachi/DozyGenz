@@ -1,0 +1,162 @@
+# DozyGens - config.yml additions
+#
+# All THREE blocks below are NESTED inside sections your live config.yml already has.
+# The plugin's config migrator only appends whole TOP-LEVEL blocks - appending
+# "economy-control:" or "item-models:" a second time would create a duplicate key and
+# break the file outright - so it skips these and logs them on startup.
+#
+# Blocks 1 and 2 run on their compiled-in defaults until you paste them, which are the
+# values shown. Pasting lets you TUNE them without a new jar.
+#
+# Block 3 is different: it has NO compiled-in default, because it is a mapping. Until it
+# is pasted, no cosmetic can have custom art at all.
+#
+# =================================================================================
+# 1. Paste inside the existing  economy-control:  block
+#    (directly after the  sell-multiplier-knee:  line)
+# =================================================================================
+
+  # How much of a payout actually lands, as a function of what the player already has.
+  #
+  # Every other ceiling in the plugin bounds ONE term - the prestige coefficient, the reset
+  # multiplier, the sell knee above - and then those bounded terms get multiplied together,
+  # which is how balances reached 1e30. This is the only setting that looks at the balance
+  # itself, and it is the one that decides where the economy tops out.
+  #
+  # Below soft-start nothing changes at all: a new player is never touched by this. Above it,
+  # each unit of raw income is worth (soft-start / balance) ^ strength, so the richer you are
+  # the less of each sale arrives.
+  #
+  # It is integrated across a payout rather than sampled once, so banking a week of silo
+  # income and cashing it in one click earns EXACTLY the same as selling as you go. There is
+  # no hoarding strategy to discover.
+  #
+  # With the defaults, raw income needed to reach a balance:
+  #
+  #   balance   raw income    vs no brake
+  #   1e9       1e9           1x       (the soft start - nothing has changed yet)
+  #   1e12      3.9e13        39x      trillions: reachable, and a real wall
+  #   1e13      1.6e15        157x
+  #   1e14      6.2e16        620x
+  #
+  # Each ten-fold rise costs about four times more than the ten-fold before it. Raise
+  # strength to make the wall harder, lower it to soften; 0.6 is the default. Moving
+  # soft-start moves where the slowdown begins and leaves the shape alone.
+  #
+  # Applies to EARNED money only - gens, farming, fishing, factory, contracts, keys,
+  # milestones, surges, chat games. Money that MOVES is never braked: /pay, coinflip,
+  # auction sales and refunds pass through untouched, because taking a cut of a transfer
+  # would mean two players could not trade without the server eating the difference.
+  #
+  # IMPORTANT: this only governs income from now on. It does nothing about balances that
+  # are already inflated - those players simply stop earning. Run /ecoreset preview to see
+  # what compressing them would do, and /ecoreset apply when you are happy with it.
+  wealth-brake:
+    enabled: true
+
+    # Below this, income is untouched. A billion is roughly where the curve should start
+    # biting if trillions is meant to be the ceiling.
+    soft-start: 1.0E+9
+
+    # How hard it bites past the soft start. 0 disables the brake entirely.
+    #   0.3   gentle    - 1e12 costs about 6x
+    #   0.6   default   - 1e12 costs about 39x
+    #   0.9   brutal    - 1e12 costs about 250x
+    strength: 0.6
+
+    # The least a payout can ever be worth, as a fraction of itself. This is what stops an
+    # absurd leftover balance becoming a dead account: without it, a player from the old
+    # inflated economy earns a number so small it displays as zero, which is
+    # indistinguishable from the feature being broken. Set to 0 for a pure curve.
+    floor: 0.001
+
+# =================================================================================
+# 2. Paste inside the existing  rng:  block, as its first key
+# =================================================================================
+
+  # The whole feature, on or off. Off removes /rng and /roll and stops the particle task;
+  # nothing else in the plugin touches auras, so this is safe to flip on a live server.
+  # Collections already rolled stay in the database and come back when you switch it on.
+  enabled: true
+
+# =================================================================================
+# 3. Paste inside the existing  item-models:  block
+#    (before the  generators:  section)
+# =================================================================================
+#
+# TO TEST THE PIPELINE END TO END, without drawing any art:
+#
+#   1. set  item-models.enabled: true   (it is currently false)
+#   2. set  pal_seraph: "nexo:forest_trident"
+#   3. restart, equip Seraph
+#
+# nexo:forest_trident is declared in your own
+# plugins/Nexo/items/nexo_defaults/nexo_tools.yml, so it is guaranteed to exist in the
+# pack Nexo generates. If Seraph becomes a trident model, every link in the chain works
+# and all that is missing is your own art. If it becomes a black-and-purple cube, the
+# pack is not reaching your client. If it stays a feather, the config did not load.
+#
+# Put it back to "" once you have your answer.
+
+  # Cosmetic id -> model, for /cosmetics.
+  #
+  # Companions are the ones worth drawing art for. Each is an ItemDisplay entity holding a
+  # real item, so a model named here REPLACES the floating vanilla item with your own -
+  # a companion can be an actual creature rather than a lump of glowstone.
+  #
+  # The ids are the catalogue's permanent ids and never change, unlike the display names
+  # beside them. Leave an entry empty and that cosmetic keeps its vanilla icon, which is
+  # the right outcome: a missing model renders as the black-and-purple cube, and that is
+  # far worse than a plain item.
+  #
+  # Nexo generates and hosts your pack, so its own items work here directly - give the
+  # full key and it is used verbatim, e.g.  pal_seraph: "nexo:seraph"
+  cosmetics:
+    # Companions - these are ItemDisplay entities, so a model here replaces the
+    # whole floating item with your own art. The highest-value mapping on this list.
+    pal_wisp: ""          # Wisp
+    pal_sprite: ""        # Sprite
+    pal_cinder: ""        # Cinder
+    pal_shade: ""         # Shade
+    pal_seraph: ""        # Seraph
+
+    # Auras, name colours, tags and effects only use their icon in the MENU - the
+    # effect itself is particles. Art here changes the shop tile, nothing else.
+    aura_embers: ""       # Embers
+    aura_frostfall: ""    # Frostfall
+    aura_bloom: ""        # Bloom
+    aura_static: ""       # Static
+    aura_petals: ""       # Petals
+    aura_abyss: ""        # Abyss
+    aura_sovereign: ""    # Sovereign
+    aura_eclipse: ""      # Eclipse
+    aura_ascendant: ""    # Ascendant
+
+    name_crimson: ""      # Crimson
+    name_ocean: ""        # Ocean
+    name_venom: ""        # Venom
+    name_rose: ""         # Rose
+    name_royal: ""        # Royal
+    name_radiant: ""      # Radiant
+    name_obsidian: ""     # Obsidian
+    name_gilded: ""       # Gilded
+
+    tag_caffeinated: ""   # Caffeinated
+    tag_farmer: ""        # Farmer
+    tag_angler: ""        # Angler
+    tag_frostbite: ""     # Frostbite
+    tag_overclocked: ""   # Overclocked
+    tag_menace: ""        # Menace
+    tag_monarch: ""       # Monarch
+
+    fx_fireworks: ""      # Fireworks
+    fx_thunderclap: ""    # Thunderclap
+    fx_supernova: ""      # Supernova
+    fx_apotheosis: ""     # Apotheosis
+
+# =================================================================================
+# 4. Nothing to do for  cosmetics:
+# =================================================================================
+#
+# That one is a new TOP-LEVEL block, so the migrator appends it automatically with its
+# comments intact. It holds  enabled  and  chat-badge  only.

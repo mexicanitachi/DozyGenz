@@ -1,0 +1,124 @@
+plugins {
+    id 'java'
+    id 'com.gradleup.shadow' version '9.6.1'
+}
+
+group = 'dozy.gens'
+version = '1.0.2'
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'jitpack'
+        url = 'https://jitpack.io'
+        content {
+            includeGroupByRegex 'com\\.github\\..*'
+        }
+    }
+    maven {
+        name = 'dmulloy2'
+        url = 'https://repo.dmulloy2.net/repository/public/'
+    }
+    maven {
+        name = 'papermc'
+        url = 'https://repo.papermc.io/repository/maven-public/'
+    }
+    maven {
+        name = 'luckperms'
+        url = 'https://repo.luckperms.net/'
+        content {
+            includeGroup 'net.luckperms'
+        }
+    }
+    maven {
+        name = 'plotsquared'
+        url = 'https://repo.enginehub.org/repo/'
+    }
+    maven {
+        name = 'decentholograms'
+        url = 'https://repo.decentholograms.eu/releases'
+        content {
+            includeGroupByRegex 'com\\.github\\.decentsoftware-eu.*'
+        }
+    }
+}
+
+dependencies {
+    compileOnly 'io.papermc.paper:paper-api:26.2.build.+'
+    compileOnly 'net.luckperms:api:5.4'
+    compileOnly 'com.sk89q.worldedit:worldedit-core:7.4.4'
+    compileOnly 'com.sk89q.worldguard:worldguard-bukkit:7.0.18'
+    compileOnly 'com.intellectualsites.plotsquared:plotsquared-core:7.5.13'
+    compileOnly 'com.intellectualsites.plotsquared:plotsquared-bukkit:7.5.13'
+    compileOnly 'com.github.decentsoftware-eu:decentholograms:2.10.1'
+    implementation 'com.google.code.gson:gson:2.10.1'
+    
+    // Database Integration
+    implementation 'com.zaxxer:HikariCP:5.0.1'
+    implementation 'org.xerial:sqlite-jdbc:3.44.1.0'
+    
+    // Discord Bot Integration
+    implementation('net.dv8tion:JDA:5.0.0-beta.24') {
+        exclude module: 'opus-java'
+    }
+    
+    // SLF4J Implementation (fixes SLF4J warnings from JDA)
+    implementation 'org.slf4j:slf4j-nop:2.0.9'
+    
+    // Test Dependencies
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.1'
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.1'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.1'
+    // Gradle 9 no longer puts the launcher on the test runtime classpath itself;
+    // without it the runner cannot start at all, whatever the tests say.
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.1'
+    testImplementation 'org.mockito:mockito-core:5.8.0'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.8.0'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed"
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+shadowJar {
+    archiveClassifier.set('')
+    mergeServiceFiles()
+    relocate 'com.google.gson', 'dozy.gens.libs.gson'
+    relocate 'net.dv8tion.jda', 'dozy.gens.libs.jda'
+    relocate 'okhttp3', 'dozy.gens.libs.okhttp3'
+    relocate 'okio', 'dozy.gens.libs.okio'
+    relocate 'com.neovisionaries', 'dozy.gens.libs.neovisionaries'
+    relocate 'com.fasterxml.jackson', 'dozy.gens.libs.jackson'
+    relocate 'org.apache.commons', 'dozy.gens.libs.commons'
+    relocate 'org.slf4j', 'dozy.gens.libs.slf4j'
+    relocate 'com.zaxxer.hikari', 'dozy.gens.libs.hikari'
+}
+
+build {
+    dependsOn shadowJar
+}
+
+processResources {
+    def props = [version: version]
+    inputs.properties props
+    filteringCharset 'UTF-8'
+    filesMatching('plugin.yml') {
+        expand props
+    }
+}
