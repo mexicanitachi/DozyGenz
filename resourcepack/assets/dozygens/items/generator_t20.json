@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "dozygens:item/generator_t20"
+  },
+  "hand_animation_on_swap": true
+}

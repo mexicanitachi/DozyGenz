@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
-"""Build one server resource pack from the pack Nexo generated plus the DozyGens pack.
+"""Build one server resource pack out of several, for server.properties to send.
 
-The 26.2 server cannot run Nexo 1.22.1, but everything that gives the server its look
-(GUI glyphs, scoreboard glyphs, the music pack) is plain resource-pack content. This
-merges Nexo's last generated pack with the DozyGens pack into a single zip that
-server.properties can hand to players, so the server looks and sounds the same
-without Nexo running.
+The 26.2 server cannot run Nexo 1.22.1, and Nexo was what merged the server's packs
+(the DozyGens GUI/scoreboard pack and the music pack) and sent them to players. This
+does that merge instead:
 
-    python3 tools/build_pack.py --nexo server-files/nexo/pack.zip \
-        --nexo-glyphs server-files/nexo/glyphs \
-        --dozy DozyGens-ResourcePack-26.2-FIXED.zip \
+    python3 tools/build_pack.py resourcepack music-pack.zip \
         --out build/DozyGens-Server-Pack.zip
 
---nexo accepts the generated pack.zip or an unpacked pack folder. Everything else is
-optional. The script prints the SHA-1 for server.properties and writes a glyph table
-(<out>.glyphs.md) mapping each Nexo glyph name to the character it renders as.
+Packs are zips or unpacked folders, listed lowest priority first: when two packs
+contain the same file, the later one wins, except font, sounds, lang and atlas files,
+which are merged. pack.mcmeta comes from the last pack that has one. The script prints
+the SHA-1 for server.properties and writes a glyph table (<out>.glyphs.md) mapping
+each custom character to its image; --nexo-glyphs names those rows after the glyph
+configs in plugins/Nexo/glyphs.
 """
 
 import argparse
@@ -130,7 +129,8 @@ def validate(files):
 
 
 def fix_misplaced_font_images(files, log):
-    """Font bitmaps resolve under textures/. Move any that sit next to the font JSON."""
+    """Font bitmaps resolve under textures/. Move any that sit next to the font JSON,
+    and drop leftovers there once the real one exists - the game never reads them."""
     for path, data in list(files.items()):
         if not FONT_RE.match(path):
             continue
@@ -138,11 +138,14 @@ def fix_misplaced_font_images(files, log):
             if p.get("type") != "bitmap" or "file" not in p:
                 continue
             want = resolve(p["file"], "textures", "")
-            if want in files:
-                continue
             ns, _, rel = p["file"].rpartition(":")
             stray = f"assets/{ns or 'minecraft'}/{rel}"
-            if stray in files:
+            if stray not in files:
+                continue
+            if want in files:
+                del files[stray]
+                log.append(f"removed {stray} (unused; the font reads {want})")
+            else:
                 files[want] = files.pop(stray)
                 log.append(f"moved {stray} -> {want} (font images live under textures/)")
 
@@ -200,39 +203,37 @@ def write_zip(files, out):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--nexo", help="Nexo's generated pack.zip, or an unpacked pack folder")
+    ap.add_argument("packs", nargs="+", help="pack zips or folders, lowest priority first")
     ap.add_argument("--nexo-glyphs", help="plugins/Nexo/glyphs, used to name the glyph table")
-    ap.add_argument("--dozy", default="DozyGens-ResourcePack-26.2-FIXED.zip")
     ap.add_argument("--out", default="build/DozyGens-Server-Pack.zip")
     ap.add_argument("--keep-load-test", action="store_true",
                     help="keep the DozyGens diamond texture swap (off for a live server)")
     args = ap.parse_args()
 
-    dozy = read_pack(args.dozy)
-    if not args.keep_load_test:
-        for f in LOAD_TEST_FILES:
-            dozy.pop(f, None)
-    nexo = read_pack(args.nexo) if args.nexo else {}
-
     warnings, log = [], []
-    files = dict(nexo)
-    for path, data in dozy.items():
-        if path in files and path != "pack.mcmeta" and (
-                FONT_RE.match(path) or SOUNDS_RE.match(path) or LANG_RE.match(path) or ATLAS_RE.match(path)):
-            merged = merge_json(path, files[path], data, warnings)
-            files[path] = json.dumps(merged, indent=2, ensure_ascii=False).encode("utf-8")
-        else:
-            if path in files and files[path] != data and path not in ("pack.mcmeta", "pack.png"):
-                warnings.append(f"{path} is in both packs; using the DozyGens one")
-            files[path] = data
-
-    # pack.mcmeta: the DozyGens one targets 26.2. Keep Nexo's overlays so any
-    # version-specific folders it generated still apply.
-    meta = load_json(dozy["pack.mcmeta"], "DozyGens pack.mcmeta")
-    if "pack.mcmeta" in nexo:
-        nexo_meta = load_json(nexo["pack.mcmeta"], "Nexo pack.mcmeta")
-        if "overlays" in nexo_meta:
-            meta["overlays"] = nexo_meta["overlays"]
+    files, meta = {}, None
+    for source in args.packs:
+        pack = read_pack(source)
+        if not args.keep_load_test:
+            for f in LOAD_TEST_FILES:
+                pack.pop(f, None)
+        if "pack.mcmeta" in pack:
+            this_meta = load_json(pack.pop("pack.mcmeta"), f"{source} pack.mcmeta")
+            # Keep overlays from earlier packs so their version-specific folders still apply.
+            if meta and "overlays" in meta and "overlays" not in this_meta:
+                this_meta["overlays"] = meta["overlays"]
+            meta = this_meta
+        for path, data in pack.items():
+            if path in files and (FONT_RE.match(path) or SOUNDS_RE.match(path)
+                                  or LANG_RE.match(path) or ATLAS_RE.match(path)):
+                merged = merge_json(path, files[path], data, warnings)
+                files[path] = json.dumps(merged, indent=2, ensure_ascii=False).encode("utf-8")
+            else:
+                if path in files and files[path] != data and path != "pack.png":
+                    warnings.append(f"{path} is in more than one pack; using the one from {source}")
+                files[path] = data
+    if meta is None:
+        sys.exit("error: none of the packs has a pack.mcmeta; the game will not load the result")
     files["pack.mcmeta"] = json.dumps(meta, indent=2, ensure_ascii=False).encode("utf-8")
 
     fix_misplaced_font_images(files, log)

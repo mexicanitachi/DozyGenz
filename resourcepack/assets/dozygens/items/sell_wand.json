@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "dozygens:item/sell_wand"
+  },
+  "hand_animation_on_swap": true
+}

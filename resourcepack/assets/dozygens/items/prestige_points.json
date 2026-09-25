@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "dozygens:item/prestige_points"
+  },
+  "hand_animation_on_swap": true
+}

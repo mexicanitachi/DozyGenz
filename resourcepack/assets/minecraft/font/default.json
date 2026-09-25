@@ -1,0 +1,54 @@
+{
+  "providers": [
+    {
+      "type": "reference",
+      "id": "minecraft:include/space"
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/default",
+      "filter": {
+        "uniform": false
+      }
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/unifont"
+    },
+    {
+      "type": "space",
+      "advances": {
+        "": -1,
+        "": -2,
+        "": -3,
+        "": -4,
+        "": -8,
+        "": -16,
+        "": 1,
+        "": 2,
+        "": 3,
+        "": 4,
+        "": 8,
+        "": 16
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "dozygens:font/logo.png",
+      "height": 16,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dozygens:font/icons.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        ""
+      ]
+    }
+  ]
+}
